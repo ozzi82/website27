@@ -71,6 +71,12 @@ describe("glow colours", () => {
     expect(red.r).toBeGreaterThan(red.b * 3);
     const white = milkyTint("#fff4f0");
     expect(Math.abs(white.r - white.b)).toBeLessThan(0.2);
+    // White light of any colour temperature shines through white acrylic: off, it is white, not cream.
+    for (const kelvin of ["#ffdab5", "#ffebd4", "#fff3e8", "#fff4f0"]) {
+      const c = milkyTint(kelvin);
+      expect(Math.abs(c.r - c.b)).toBeLessThan(0.03);
+      expect(c.g).toBeGreaterThan(0.9);
+    }
   });
 });
 

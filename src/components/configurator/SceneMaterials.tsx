@@ -19,19 +19,25 @@ export const GLOW_INTENSITY = 1.5;
 type Shader = { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string };
 
 /**
- * What lit acrylic looks like with the LEDs off. Whites and warm whites stay milky; a coloured glow (red, blue, green...)
- * is pigmented acrylic, so it keeps its colour instead of fading to a pale tint: the more saturated the glow, the closer the
- * unlit surface is to the colour itself.
+ * What lit acrylic looks like with the LEDs off. The acrylic behind a white light of any colour temperature is plain
+ * white (owner, 2026-11-30: "the acrylic itself appears to be more cream than white. our acrylic is white"): the light
+ * is warm or cool, the plastic is not. A coloured glow (red, blue, green...) is pigmented acrylic and keeps its colour.
+ * "Coloured" is judged by how far apart the colour's channels are, not by HSL saturation, which calls every pale tint
+ * fully saturated.
  */
 export function milkyTint(glow: string): THREE.Color {
   const target = new THREE.Color(glow);
-  const hsl = { h: 0, s: 0, l: 0 };
-  target.getHSL(hsl);
-  const t = Math.min(0.97, 0.3 + 0.7 * Math.min(1, hsl.s * 1.1));
-  const unlit = new THREE.Color("#f3f0ea").lerp(target, t);
+  const hex = target.getHexString();
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+  const t = Math.min(1, Math.max(0, (chroma - 0.35) / 0.3)) * 0.97;
+  const unlit = new THREE.Color(ACRYLIC_WHITE).lerp(target, t);
   // Keep strongly coloured acrylic a touch deeper than the glow itself, as pigmented acrylic looks in daylight.
-  return hsl.s > 0.6 ? unlit.multiplyScalar(0.9) : unlit;
+  return t > 0.6 ? unlit.multiplyScalar(0.9) : unlit;
 }
+
+/** Opal white acrylic in daylight. */
+export const ACRYLIC_WHITE = "#f6f6f4";
 
 interface Attach {
   attach: string;
