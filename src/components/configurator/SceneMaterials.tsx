@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { SideLight } from "../../data/configurations";
 import { useNightEffect } from "./NightContext";
 import { lerp } from "./nightFade";
-import { BRUSHED_HEX } from "./swatches";
+import { BRONZE_TINT, BRUSHED_HEX } from "./swatches";
 import { makeBrushedTextures } from "./lp1Textures";
 import { getRoomEnvironment } from "./roomEnvironment";
 
@@ -48,7 +48,10 @@ export function PaintedMaterial({ attach, color }: Attach & { color: string }) {
   return <meshPhysicalMaterial attach={attach} color={color} {...PAINT} />;
 }
 
-/** Bare brushed stainless: grain texture, a roughness map that smears the highlights along the grain, and a studio to reflect. */
+/**
+ * The bronze finish: a satin, warm metal with the fine grain of the brushing and only a soft reflection of the room
+ * (it replaced the bright brushed stainless, which read as glossy).
+ */
 function BrushedMaterial({ attach }: Attach) {
   const gl = useThree((t) => t.gl);
   const textures = useMemo(() => makeBrushedTextures(), []);
@@ -62,10 +65,14 @@ function BrushedMaterial({ attach }: Attach) {
   const envMap = useMemo(() => getRoomEnvironment(gl), [gl]);
   const material = useRef<THREE.MeshPhysicalMaterial>(null);
   useNightEffect((n) => {
-    if (material.current) material.current.envMapIntensity = lerp(1.3, 0.25, n);
+    if (material.current) material.current.envMapIntensity = lerp(BRONZE_ENV, 0.18, n);
   });
-  return <meshPhysicalMaterial ref={material} attach={attach} map={textures.map} roughnessMap={textures.roughnessMap} envMap={envMap} envMapIntensity={1.3} color="#ffffff" metalness={1} roughness={1} />;
+  // The grain map is a light grey: multiplied by the tint it gives bronze with the same fine brushing.
+  return <meshPhysicalMaterial ref={material} attach={attach} map={textures.map} roughnessMap={textures.roughnessMap} envMap={envMap} envMapIntensity={BRONZE_ENV} color={BRONZE_TINT} metalness={0.9} roughness={1} />;
 }
+
+/** How much of the room the bronze reflects by day (the stainless had 1.3). */
+const BRONZE_ENV = 0.6;
 
 interface GlowMaterialProps extends Attach {
   glow: string;

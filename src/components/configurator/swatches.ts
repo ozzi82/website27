@@ -5,12 +5,17 @@ export interface Swatch {
   look?: string;
 }
 
-/** The "Brushed stainless" paint choice: stands for the bare metal, not a paint colour. Fabricated stainless letters only. */
+/**
+ * The metal-look choice on the fabricated stainless letters: a satin bronze finish, not a paint colour (owner,
+ * 2026-12-01: "i dont like the glossy stainless steel effect, make a bronze effect instead"; it was "Brushed
+ * stainless" before). The hex is only its key in a saved configuration; BRONZE_TINT is what it looks like.
+ */
+export const BRONZE_TINT = "#9a6f45";
 export const BRUSHED_HEX = "#c9ced4";
 export const BRUSHED_SWATCH: Swatch = {
-  name: "Brushed stainless",
+  name: "Bronze",
   hex: BRUSHED_HEX,
-  look: "linear-gradient(135deg,#f4f6f8,#9aa0a6 45%,#e4e7ea 55%,#8d9399)",
+  look: "linear-gradient(135deg,#c79a6a,#7a5433 45%,#b98a5a 55%,#6b4a2c)",
 };
 
 // The brochure paints in "any PMS color", so these are just quick picks next to a free colour input.
@@ -45,5 +50,7 @@ export const GLOW_SWATCHES: Swatch[] = [
 export function describeColor(hex: string, swatches: Swatch[]): string {
   const h = hex.toLowerCase();
   const match = swatches.find((s) => s.hex === h);
+  // The bronze finish is no colour: its key is not shown as one.
+  if (match && match.hex === BRUSHED_HEX) return match.name;
   return match ? `${match.name} (${h})` : h;
 }

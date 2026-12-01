@@ -5,6 +5,17 @@ import { mmToWorld } from "./realSize";
 export const SPACER_LENGTH_MM = 25;
 export const SPACER_DIAMETER_MM = 10.16;
 
+/**
+ * The threaded studs every letter is mounted with: welded to its back, through the spacer (if any) and into the wall.
+ * 3" long as standard (owner, 2026-11-23), drawn as 6 mm rod.
+ */
+export const STUD_LENGTH_MM = 76.2;
+export const STUD_DIAMETER_MM = 6;
+
+/** The VHB tape a flat cutout letter is stuck on with: pads of 1" tape, about 1 mm thick. */
+export const TAPE_PAD_MM = 25.4;
+export const TAPE_THICKNESS_MM = 1.1;
+
 const CURVE_SEGMENTS = 12;
 
 export interface SpacerPoint {

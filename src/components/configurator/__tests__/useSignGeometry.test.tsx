@@ -156,11 +156,26 @@ describe("useSignGeometry", () => {
       });
     });
 
-    it("keeps ExtrudeGeometry's cap (0) and side (1) material groups for every profile", () => {
+    it("has the front face (0), the side walls (1) and the back (2) as material groups of their own, for every profile", () => {
       for (const profile of ["flat", "standard", "conical", "tube"] as const) {
         const { result } = renderHook(() => useSignGeometry([curvedShape()], 0.1, profile));
-        const indices = new Set(result.current.groups.map((g) => g.materialIndex));
-        expect([...indices].sort()).toEqual([0, 1]);
+        const g = result.current;
+        const indices = new Set(g.groups.map((x) => x.materialIndex));
+        expect([...indices].sort()).toEqual([0, 1, 2]);
+        // Every triangle belongs to exactly one group
+        const count = g.index ? g.index.count : g.attributes.position.count;
+        expect(g.groups.reduce((n, x) => n + x.count, 0)).toBe(count);
+        // The front face's triangles look away from the wall, the back's towards it
+        const pos = g.attributes.position;
+        const at = (i: number) => (g.index ? g.index.getX(i) : i);
+        const turn = (i: number) => {
+          const [a, b, c] = [at(i), at(i + 1), at(i + 2)];
+          return (pos.getX(b) - pos.getX(a)) * (pos.getY(c) - pos.getY(a)) - (pos.getY(b) - pos.getY(a)) * (pos.getX(c) - pos.getX(a));
+        };
+        for (const x of g.groups) {
+          if (x.materialIndex === 1) continue;
+          for (let i = x.start; i < x.start + x.count; i += 3) expect(turn(i) < 0, `${profile} material ${x.materialIndex}`).toBe(x.materialIndex === 2);
+        }
       }
     });
 

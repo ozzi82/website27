@@ -17,6 +17,40 @@ function smoothed(geometry: THREE.ExtrudeGeometry): THREE.ExtrudeGeometry {
   return toCreasedNormals(geometry, CREASE_ANGLE) as THREE.ExtrudeGeometry;
 }
 
+/** Material index of the letter's back (the cap that faces the wall); 0 is the front face, 1 the side walls. */
+export const BACK_MATERIAL = 2;
+
+/**
+ * The front and the back of a letter are different things (owner, 2026-12-01: "3.2 is not blockout on the backside,
+ * the acrylic lights up" / "LP 5 backside is blockout"), but ExtrudeGeometry puts both caps in one group. Here the cap
+ * triangles that face the wall (normal towards -z) get a material group of their own, BACK_MATERIAL.
+ */
+export function splitBackCap<T extends THREE.BufferGeometry>(geometry: T): T {
+  const pos = geometry.attributes.position;
+  const index = geometry.index;
+  const old = geometry.groups.map((g) => ({ ...g }));
+  if (!pos || !old.length) return geometry;
+  const at = (i: number) => (index ? index.getX(i) : i);
+  const facesWall = (start: number) => {
+    const [a, b, c] = [at(start), at(start + 1), at(start + 2)];
+    const ux = pos.getX(b) - pos.getX(a), uy = pos.getY(b) - pos.getY(a);
+    const vx = pos.getX(c) - pos.getX(a), vy = pos.getY(c) - pos.getY(a);
+    return ux * vy - uy * vx < 0;
+  };
+  geometry.clearGroups();
+  let run: { start: number; count: number; material: number } | null = null;
+  const push = (start: number, material: number) => {
+    if (run && run.material === material && run.start + run.count === start) run.count += 3;
+    else {
+      if (run) geometry.addGroup(run.start, run.count, run.material);
+      run = { start, count: 3, material };
+    }
+  };
+  for (const g of old) for (let i = g.start; i < g.start + g.count; i += 3) push(i, g.materialIndex === 0 && facesWall(i) ? BACK_MATERIAL : (g.materialIndex ?? 0));
+  if (run) geometry.addGroup((run as { start: number; count: number; material: number }).start, (run as { start: number; count: number; material: number }).count, (run as { start: number; count: number; material: number }).material);
+  return geometry;
+}
+
 /**
  * Builds one ExtrudeGeometry from the parsed artwork shapes, with ExtrudeGeometry's own two
  * material groups: index 0 = the front and back caps (the "face"), index 1 = the extruded
@@ -40,7 +74,7 @@ export function useSignGeometry(
   /** How far the faux-neon routing tool reaches (0.5"), in world units at the current size. */
   neonToolWorld = 0.012
 ): THREE.ExtrudeGeometry {
-  const geometry = useMemo(() => {
+  const geometry = useMemo(() => splitBackCap((() => {
     // Same points ShapeGeometry would triangulate (curveSegments 12), without
     // building a throwaway geometry just to read its bounding box.
     const box = new THREE.Box2();
@@ -124,7 +158,7 @@ export function useSignGeometry(
         curveSegments: CURVE_SEGMENTS,
       })
     );
-  }, [shapes, depth, profile, neonToolWorld]);
+  })()), [shapes, depth, profile, neonToolWorld]);
 
   // Free GPU buffers when the geometry is replaced or the scene unmounts.
   // Safe under StrictMode: dispose() only releases GPU resources, and three
