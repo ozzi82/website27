@@ -16,7 +16,7 @@ import { brightnessFactor } from "./brightness";
 import { emitsLight, type ConfiguratorState } from "./types";
 import Lp1Material from "./Lp1Material";
 import { isLp1 } from "./lp1Materials";
-import Spacers from "./Spacers";
+import Spacers, { Studs, Tape } from "./Spacers";
 import { glowParts, type WallSpill } from "./glowParts";
 
 interface ConfigSceneProps {
@@ -101,6 +101,8 @@ function PartGlow({ geometry, glow }: { geometry: THREE.BufferGeometry; glow: { 
     <mesh geometry={geometry} renderOrder={4}>
       <meshBasicMaterial ref={face} attach="material-0" {...veil} />
       <meshBasicMaterial ref={sides} attach="material-1" {...veil} />
+      {/* The back of the letter (its own group, see splitBackCap) is never pointed at. */}
+      <meshBasicMaterial attach="material-2" {...veil} />
     </mesh>
   );
 }
@@ -156,6 +158,16 @@ function SignScene({ shapes, backing, config, state, facade, bare, around, glow 
       <PaintedMaterial attach="material-1" color={state.color} />
     );
 
+  // material-2 = the back of the letter (see splitBackCap): lit acrylic on halo letters and on a flush back band,
+  // closed like the rest of the letter otherwise (a face-lit letter does not glow at the back).
+  const back = flat ? (
+    <Lp1Material attach="material-2" finish={state.finish} color={state.color} part="front" />
+  ) : parts.back ? (
+    <GlowMaterial attach="material-2" glow={state.glowColor} level={level} />
+  ) : (
+    <PaintedMaterial attach="material-2" color={state.color} />
+  );
+
   const wallSpill = parts.wallSpill !== "none";
 
   return (
@@ -163,6 +175,7 @@ function SignScene({ shapes, backing, config, state, facade, bare, around, glow 
       <mesh key={config.id} geometry={geometry} castShadow>
         {sides}
         {face}
+        {back}
       </mesh>
 
       {glow ? <PartGlow geometry={geometry} glow={glow} /> : null}
@@ -170,6 +183,9 @@ function SignScene({ shapes, backing, config, state, facade, bare, around, glow 
 
       {!bare && <BackdropWall gap={gap} background={background} wall={wall} hideFromBehind={around} size={facade ? { w: facade.width, h: facade.height } : undefined} />}
       {state.mounting === "standoff" && <Spacers shapes={shapes} height={height} sizeIn={sizeIn} />}
+      {/* Flat cutout letters (LP 1, solid material) are stuck on with VHB tape; every fabricated letter is stud mounted
+          (owner, 2026-12-01). */}
+      {flat && state.build !== "fabricated" ? <Tape shapes={shapes} height={height} sizeIn={sizeIn} /> : <Studs shapes={shapes} height={height} sizeIn={sizeIn} />}
 
       {wallSpill && (
         <HaloGlow shapes={shapes} z={-gap + 0.003} color={haloColor} spread={haloSpread} background={background} wall={wall} level={level} />

@@ -18,6 +18,11 @@ export interface GlowParts {
   sideBand: number | null;
   /** Light also washes the wall behind the letter. */
   wallSpill: WallSpill;
+  /**
+   * The back of the letter is lit acrylic (halo letters, and the flush back band of LP 3.2 / 11-BS); otherwise the back
+   * is closed (blockout), as on the face-lit LP 5 (owner, 2026-12-01).
+   */
+  back: boolean;
 }
 
 /**
@@ -42,5 +47,6 @@ export function glowParts(light: LightBehavior, _profile?: Profile, mount?: Moun
     side: light.side,
     sideBand: light.side === "partial-back" || light.side === "partial-front" ? (light.sideBand ?? null) : null,
     wallSpill,
+    back: light.halo === "standoff" || light.side === "partial-back",
   };
 }
