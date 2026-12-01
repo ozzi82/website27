@@ -389,7 +389,7 @@ export default function ConfiguratorPage() {
                   </button>
                 )}
                 <ErrorBoundary FallbackComponent={PreviewErrorFallback} resetKeys={[shapes]}>
-                  <SignPreview paused={techOpen} part={fresh ? part : null} around={fresh} backing={backing} shapes={shapes ?? NO_SHAPES} config={config} state={state} captureRef={capture} hideHint={desktop} focus={step} markers={markers} renderBar={desktop ? (camera, tools) => <SceneBar state={state} onChange={handleChange} camera={camera} tools={tools} /> : undefined} />
+                  <SignPreview paused={techOpen} part={fresh ? part : null} around backing={backing} shapes={shapes ?? NO_SHAPES} config={config} state={state} captureRef={capture} hideHint={desktop} focus={step} markers={markers} renderBar={desktop ? (camera, tools) => <SceneBar state={state} onChange={handleChange} camera={camera} tools={tools} /> : undefined} />
                 </ErrorBoundary>
                 {fresh && desktop && state && (
                   <section aria-label="Current configuration" data-testid="summary-on-preview" className="pointer-events-none absolute bottom-20 left-3 z-10 w-64 rounded-xl border border-border bg-background/85 p-3 text-xs backdrop-blur">
