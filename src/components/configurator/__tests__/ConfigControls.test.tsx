@@ -82,6 +82,22 @@ describe("ConfigControls colours", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ color: "#123456" }));
   });
 
+  it("lets the painted colour be typed as an RGB or a CMYK code; the glow has no such fields", async () => {
+    const user = userEvent.setup();
+    const { onChange } = setup("lp-5-trimless-face-lit");
+    const group = screen.getByRole("group", { name: "Paint color" });
+    expect(within(group).queryByLabelText("Paint color: C (0 to 100 percent)")).not.toBeInTheDocument();
+    await user.click(within(group).getByRole("radio", { name: "CMYK" }));
+    for (const [ch, v] of [["C", "100"], ["M", "50"], ["Y", "0"], ["K", "20"]]) fireEvent.change(within(group).getByLabelText(`Paint color: ${ch} (0 to 100 percent)`), { target: { value: v } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ color: "#0066cc" }));
+    await user.click(within(group).getByRole("radio", { name: "RGB" }));
+    fireEvent.change(within(group).getByLabelText("Paint color: G (0 to 255)"), { target: { value: "200" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ color: expect.stringMatching(/^#[0-9a-f]{2}c8[0-9a-f]{2}$/) }));
+    const glow = screen.getByRole("group", { name: "Glow color" });
+    expect(within(glow).queryByRole("radio", { name: "RGB" })).not.toBeInTheDocument();
+    expect(within(glow).queryByLabelText("Custom glow color")).not.toBeInTheDocument();
+  });
+
   it("marks the active swatch as pressed", () => {
     setup("lp-5-trimless-face-lit", { glowColor: "#fff4f0" });
     const group = screen.getByRole("group", { name: "Glow color" });

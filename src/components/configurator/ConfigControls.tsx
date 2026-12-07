@@ -6,6 +6,7 @@ import { BACKGROUNDS } from "./backgrounds";
 import DayNightToggle from "./DayNightToggle";
 import SegmentedControl from "./SegmentedControl";
 import { BRUSHED_SWATCH, GLOW_SWATCHES, PAINT_SWATCHES, type Swatch } from "./swatches";
+import { cmykToHex, hexToCmyk, hexToRgb, rgbToHex, type Cmyk } from "./colourCodes";
 import { thinStrokeAdvice } from "./strokeGuard";
 import { depthOptionsFor, effectiveConfig, emitsLight, formatDepth, withBuild, withFinish, withVariant, type ConfiguratorState } from "./types";
 import { MOUNT_LABEL } from "../../data/configurations";
@@ -74,6 +75,13 @@ interface ColorRowProps {
 
 function ColorRow({ label, legend, value, swatches, onChange, allowCustom = true, part }: ColorRowProps) {
   const labelId = useId();
+  // The colour typed as a code: RGB, or CMYK in percent (K at 0 for a plain CMY value). CMYK is kept as typed, so
+  // the numbers do not move under the fingers.
+  const [codes, setCodes] = useState<null | "rgb" | "cmyk">(null);
+  const [cmyk, setCmyk] = useState<Cmyk>(() => hexToCmyk(value));
+  const rgb = hexToRgb(value);
+  const num = (v: string) => (v.trim() === "" || !Number.isFinite(Number(v)) ? 0 : Number(v));
+  const field = "w-14 rounded border border-border bg-background px-1.5 py-1 text-xs text-foreground tabular-nums";
   return (
     <Row label={label} labelId={labelId} part={part}>
       <div role="group" aria-label={legend} className="flex flex-wrap items-start gap-1.5 lg:gap-x-4 lg:gap-y-3">
@@ -101,6 +109,54 @@ function ColorRow({ label, legend, value, swatches, onChange, allowCustom = true
           onChange={(e) => onChange(e.target.value)}
           className="h-6 w-8 cursor-pointer rounded border border-border bg-transparent p-0.5"
         />}
+        {allowCustom && (
+          <div className="flex basis-full flex-wrap items-end gap-x-2 gap-y-1.5 text-[11px] text-muted-foreground">
+            <span className="flex gap-1" role="radiogroup" aria-label={`${legend}: type a code`}>
+              {(["rgb", "cmyk"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={codes === m}
+                  onClick={() => {
+                    if (codes !== m && m === "cmyk") setCmyk(hexToCmyk(value));
+                    setCodes(codes === m ? null : m);
+                  }}
+                  className="rounded-full border border-border px-2 py-0.5 text-[11px] aria-checked:border-brand aria-checked:text-foreground"
+                >
+                  {m.toUpperCase()}
+                </button>
+              ))}
+            </span>
+            {codes === "rgb" &&
+              (["r", "g", "b"] as const).map((ch) => (
+                <label key={ch} className="flex items-center gap-1">
+                  {ch.toUpperCase()}
+                  <input type="number" min={0} max={255} aria-label={`${legend}: ${ch.toUpperCase()} (0 to 255)`} value={rgb[ch]} onChange={(e) => onChange(rgbToHex({ ...rgb, [ch]: num(e.target.value) }))} className={field} />
+                </label>
+              ))}
+            {codes === "cmyk" &&
+              (["c", "m", "y", "k"] as const).map((ch) => (
+                <label key={ch} className="flex items-center gap-1">
+                  {ch.toUpperCase()}%
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    aria-label={`${legend}: ${ch.toUpperCase()} (0 to 100 percent)`}
+                    value={cmyk[ch]}
+                    onChange={(e) => {
+                      const next = { ...cmyk, [ch]: Math.min(100, Math.max(0, num(e.target.value))) };
+                      setCmyk(next);
+                      onChange(cmykToHex(next));
+                    }}
+                    className={field}
+                  />
+                </label>
+              ))}
+            {codes && <span className="basis-full">{codes === "cmyk" ? "CMYK in percent; leave K at 0 for a plain CMY value. " : ""}Shown as the nearest screen color: a guide, not a color proof.</span>}
+          </div>
+        )}
       </div>
     </Row>
   );
